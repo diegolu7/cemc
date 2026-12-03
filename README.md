@@ -68,4 +68,4 @@ Abrí `http://localhost:8000/`. La rama `main` vuelve a publicar con cada push. 
 
 ## Analítica
 
-El sitio carga Microsoft Clarity (`zn2w0aub3v`) con los formularios y sus resultados enmascarados. Las páginas sin herramientas también cargan Google Tag Manager (`GTM-MM8TP63F`), que tiene publicada la etiqueta de GA4 `G-R4J8GP2BLH`. La portada, las calculadoras y los validadores omiten el contenedor porque su configuración publicada habilita la detección automática de datos proporcionados por usuarios.
+Todas las páginas cargan Microsoft Clarity (`zn2w0aub3v`) y Google Tag Manager (`GTM-MM8TP63F`), que tiene publicada la etiqueta de GA4 `G-R4J8GP2BLH`. Clarity enmascara los formularios y sus resultados. Antes de cargar GTM, el sitio deshabilita el envío de datos de usuarios para publicidad y bloquea la etiqueta de detección automática de esos datos del contenedor.

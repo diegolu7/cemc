@@ -16,6 +16,9 @@ class Page(HTMLParser):
         self.canonical = None
         self.robots = None
         self.headings = 0
+        self.analytics_scripts = []
+        self.gtm_fallbacks = []
+        self.forms_masked = []
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
@@ -25,6 +28,12 @@ class Page(HTMLParser):
             self.canonical = attrs['href']
         if tag == 'meta' and attrs.get('name') == 'robots':
             self.robots = attrs['content']
+        if tag == 'script' and attrs.get('src') == '/assets/analytics.js':
+            self.analytics_scripts.append(attrs.get('data-gtm'))
+        if tag == 'iframe' and attrs.get('src', '').startswith('https://www.googletagmanager.com/ns.html'):
+            self.gtm_fallbacks.append(attrs['src'])
+        if tag == 'form':
+            self.forms_masked.append(attrs.get('data-clarity-mask', '').lower() == 'true')
         for key in ('href', 'src'):
             if attrs.get(key, '').startswith('/') and not attrs[key].startswith('//'):
                 self.links.append(urlsplit(attrs[key]).path)
@@ -35,6 +44,9 @@ for file in root.rglob('*.html'):
     page = Page()
     page.feed(html)
     assert page.headings == 1, file
+    assert page.analytics_scripts == ['GTM-MM8TP63F'], file
+    assert page.gtm_fallbacks == ['https://www.googletagmanager.com/ns.html?id=GTM-MM8TP63F'], file
+    assert all(page.forms_masked), file
     assert page.canonical.startswith(origin + '/'), file
     assert 'chatgpt.site' not in html, file
     for link in page.links:

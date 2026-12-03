@@ -8,6 +8,7 @@ if (form) {
   const output = form.querySelector('.output');
   const status = form.querySelector('.status');
   const mode = form.dataset.tool;
+  let resultCount = 0;
   const show = message => { status.textContent = message; };
   form.addEventListener('input', () => {
     output.replaceChildren();
@@ -20,12 +21,15 @@ if (form) {
     const row = document.createElement('div');
     row.className = 'result';
     const number = document.createElement('strong');
+    resultCount += 1;
+    number.id = 'candidate-number-' + resultCount;
     number.textContent = value;
     const button = document.createElement('button');
+    button.id = 'copy-candidate-' + resultCount;
     button.type = 'button';
     button.className = 'copy';
     button.textContent = 'Copiar';
-    button.setAttribute('aria-label', 'Copiar candidato ' + value);
+    button.setAttribute('aria-labelledby', button.id + ' ' + number.id);
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(value);

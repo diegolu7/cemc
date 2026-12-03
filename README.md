@@ -64,4 +64,8 @@ python3 -B verify.py
 python3 -m http.server 8000 --directory dist
 ```
 
-Abrí `http://localhost:8000/`. La rama `main` vuelve a publicar con cada push. El contacto editorial queda pendiente de una dirección real. La publicación inicial incluye el contenido y las herramientas, sin scripts de anuncios ni analítica.
+Abrí `http://localhost:8000/`. La rama `main` vuelve a publicar con cada push. El contacto editorial queda pendiente de una dirección real.
+
+## Analítica
+
+El sitio carga Microsoft Clarity (`zn2w0aub3v`) con los formularios y sus resultados enmascarados. Las páginas sin herramientas también cargan Google Tag Manager (`GTM-MM8TP63F`), que tiene publicada la etiqueta de GA4 `G-R4J8GP2BLH`. La portada, las calculadoras y los validadores omiten el contenedor porque su configuración publicada habilita la detección automática de datos proporcionados por usuarios.

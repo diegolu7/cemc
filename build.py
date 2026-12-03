@@ -66,8 +66,8 @@ for slug, (title, desc, requirements, instructions, question, answer, source, la
 info = {
  'sobre-nosotros': ('Sobre CualEsMiCuil', 'CualEsMiCuil es un sitio independiente para calcular y validar identificadores argentinos, con guías que remiten a los organismos que los emiten.', '<p>El motor usa módulo 11 y funciona en el navegador. Las constancias y la confirmación de un número asignado se obtienen en el organismo correspondiente.</p><p>Leé la <a href="/politica-editorial/">política editorial</a> para conocer nuestros criterios y fuentes.</p>'),
  'contacto': ('Contacto y correcciones', 'Consultá el canal adecuado según se trate del sitio o de un trámite oficial.', '<h2>Sobre este sitio</h2><p>El canal de contacto editorial todavía está pendiente de habilitación.</p><h2>Sobre tu CUIL o CUIT</h2><p>Para registros y constancias, usá los canales de <a href="https://www.argentina.gob.ar/anses/consultas">ANSES</a> o <a href="https://www.arca.gob.ar/">ARCA</a>. Evitá compartir tu DNI o identificador por canales informales.</p>'),
- 'privacidad': ('Política de privacidad', 'Los números que ingresás en las herramientas se procesan en tu navegador.', '<p>El código de las herramientas no envía los números ingresados ni los resultados al servidor, no los añade a las URLs y no los guarda en almacenamiento local. La opción Copiar escribe el resultado en el portapapeles cuando la usás.</p><p>El alojamiento puede procesar datos técnicos de conexión para servir el sitio. Los portales oficiales enlazados aplican sus propias políticas.</p>'),
- 'cookies': ('Política de cookies', 'Las herramientas de CualEsMiCuil no crean cookies de analítica ni de publicidad.', '<p>El sitio no usa cookies propias de analítica ni publicidad. Los servicios externos enlazados pueden usar sus propias cookies.</p>'),
+ 'privacidad': ('Política de privacidad', 'Los números que ingresás en las herramientas se procesan en tu navegador.', '<p>El código de las herramientas no envía los números ingresados ni los resultados al servidor, no los añade a las URLs y no los guarda en almacenamiento local. La opción Copiar escribe el resultado en el portapapeles cuando la usás.</p><h2>Analítica del sitio</h2><p>Usamos Google Analytics 4 mediante Google Tag Manager para medir visitas a páginas sin formularios. Microsoft Clarity nos ayuda a entender cómo se navega por el sitio. Los formularios de las herramientas y sus resultados están enmascarados para Clarity.</p><p>El alojamiento puede procesar datos técnicos de conexión para servir el sitio. Los portales oficiales enlazados aplican sus propias políticas.</p>'),
+ 'cookies': ('Política de cookies', 'Google Analytics y Microsoft Clarity pueden usar cookies de analítica.', '<p>Estas cookies pueden ayudar a distinguir visitas y sesiones. Podés administrarlas desde la configuración de tu navegador.</p>'),
  'terminos': ('Términos de uso', 'Las calculadoras brindan resultados matemáticos orientativos. La documentación oficial se obtiene ante ANSES o ARCA.', '<p>Usá las herramientas con datos propios o que estés autorizado a manejar. Un dígito verificador correcto no confirma asignación, titularidad ni situación fiscal.</p>'),
  'politica-editorial': ('Política editorial', 'Las guías se redactan a partir de fuentes oficiales y enlazan a la ficha original de cada trámite.', '<p>CualEsMiCuil mantiene el contenido y explica el alcance de las verificaciones matemáticas. Las guías indican la fecha de revisión de sus fuentes. Para iniciar un trámite, verificá los requisitos vigentes en el sitio del organismo.</p>'),
 }
@@ -80,6 +80,31 @@ faq = [
 ]
 routes = []
 aliases = {'calculadora-cuil':'cuil-por-dni','calculadora-cuit':'cuit-por-dni'}
+
+def analytics_markup(has_tool):
+    clarity_hosts = "https://*.clarity.ms https://c.bing.com"
+    gtm_host = "https://www.googletagmanager.com"
+    ga_hosts = f"{gtm_host} https://*.google-analytics.com"
+    script_sources = "'self' https://*.clarity.ms"
+    image_sources = f"'self' {clarity_hosts}"
+    connect_sources = clarity_hosts
+    gtm_fallback = ''
+    gtm_attribute = ''
+    frame_policy = ''
+    if not has_tool:
+        container_id = 'GTM-MM8TP63F'
+        script_sources += f" {gtm_host}"
+        image_sources += f" {ga_hosts}"
+        connect_sources += f" {ga_hosts} https://*.google.com"
+        frame_policy = f"frame-src {gtm_host}; "
+        gtm_attribute = f' data-gtm="{container_id}"'
+        gtm_fallback = f'<noscript><iframe src="{gtm_host}/ns.html?id={container_id}" title="Google Tag Manager" height="0" width="0" hidden></iframe></noscript>'
+    csp = (
+        f"default-src 'none'; script-src {script_sources}; style-src 'self'; "
+        f"img-src {image_sources}; font-src 'self'; connect-src {connect_sources}; "
+        f"{frame_policy}base-uri 'none'; form-action 'none'"
+    )
+    return csp, f'<script defer src="/assets/analytics.js"{gtm_attribute}></script>', gtm_fallback
 
 def url(slug): return '/' + slug + '/' if slug else '/'
 def page(slug, title, desc, body, mode=None, index=True, extra=False, canonical_slug=None):
@@ -103,10 +128,12 @@ def page(slug, title, desc, body, mode=None, index=True, extra=False, canonical_
     for old, new in aliases.items():
         body = body.replace(f'href="/{old}/"', f'href="/{new}/"')
     crumb = f'<nav class="wrap crumb" aria-label="Ruta de navegación"><a href="/">Inicio</a> / <span aria-current="page">{title}</span></nav>' if slug else ''
-    final = f'''<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#1E40AF"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+    content_security_policy, analytics_script, gtm_fallback = analytics_markup(has_tool=bool(mode or extra))
+    final = f'''<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#1E40AF"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="{content_security_policy}">
+{analytics_script}
 <title>{escape(title)} | CualEsMiCuil</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="{robots}"><link rel="canonical" href="{canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="CualEsMiCuil"><meta property="og:locale" content="es_AR"><meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{origin}/assets/social.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"><script type="application/ld+json">{json.dumps({'@context':'https://schema.org','@graph':graph},ensure_ascii=False)}</script>{script}</head>
-<body><a class="skip" href="#contenido">Saltar al contenido</a><header><div class="wrap bar">{brand}<nav class="nav" aria-label="Principal"><a href="/herramientas/">Herramientas</a><a href="/tramites/">Trámites</a>{anses_cta}<a href="/sobre-nosotros/">Sobre el sitio</a></nav></div></header>
+<body>{gtm_fallback}<a class="skip" href="#contenido">Saltar al contenido</a><header><div class="wrap bar">{brand}<nav class="nav" aria-label="Principal"><a href="/herramientas/">Herramientas</a><a href="/tramites/">Trámites</a>{anses_cta}<a href="/sobre-nosotros/">Sobre el sitio</a></nav></div></header>
 <main id="contenido">{crumb}{body}</main><footer><div class="wrap">{brand}<p>Tus trámites, más simples.</p><p>Portal independiente. Las constancias oficiales se solicitan en ANSES o ARCA.</p><nav class="footlinks" aria-label="Información del sitio"><a href="/sobre-nosotros/">Sobre el sitio</a><a href="/contacto/">Contacto</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/terminos/">Términos</a><a href="/politica-editorial/">Política editorial</a></nav></div></footer></body></html>'''
     dest = dist / slug / 'index.html' if slug else dist / 'index.html'
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -154,7 +181,7 @@ def panel(mode):
     official_link = anses if not cuit else official
     result_cta = f'<p class="constancia-cta" data-result-constancia hidden>{anses_cta}<span> Sitio oficial de ANSES</span></p>' if mode == 'calculadora-cuil' else ''
     company_link = '<p class="note"><a href="/calculadora-cuit/">Calcular CUIT de empresa o sociedad</a></p>' if not valid and not cuit else ''
-    return f'<form class="panel" data-tool="{mode}" autocomplete="off" novalidate><h2>{"Validá" if valid else "Calculá"} {name} online</h2><p id="hint">{hint}</p><fieldset disabled><div class="fields {"single" if valid else ""}"><div><label for="identifier">{label}</label><input id="identifier" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="24" aria-describedby="hint status" placeholder="{"20-12345678-6" if valid else "12.345.678"}"></div>{select}</div><button class="primary" type="submit">{"Validar" if valid else "Calcular"} {name}</button></fieldset><noscript><p>Activá JavaScript para usar la herramienta en tu navegador.</p></noscript><div id="status" class="status" role="status" aria-live="polite"></div><div class="output"></div>{result_cta}<p class="note">Confirmá el número asignado con la <a href="{official_link}">constancia oficial</a> ({domain}).</p>{company_link}</form>'
+    return f'<form class="panel" data-tool="{mode}" data-clarity-mask="True" autocomplete="off" novalidate><h2>{"Validá" if valid else "Calculá"} {name} online</h2><p id="hint">{hint}</p><fieldset disabled><div class="fields {"single" if valid else ""}"><div><label for="identifier">{label}</label><input id="identifier" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="24" aria-describedby="hint status" placeholder="{"20-12345678-6" if valid else "12.345.678"}"></div>{select}</div><button class="primary" type="submit">{"Validar" if valid else "Calcular"} {name}</button></fieldset><noscript><p>Activá JavaScript para usar la herramienta en tu navegador.</p></noscript><div id="status" class="status" role="status" aria-live="polite"></div><div class="output"></div>{result_cta}<p class="note">Confirmá el número asignado con la <a href="{official_link}">constancia oficial</a> ({domain}).</p>{company_link}</form>'
 
 def extra_form(slug, fields):
     inputs = []
@@ -168,7 +195,7 @@ def extra_form(slug, fields):
             control = f'<input id="{key}" name="{key}" {attrs} required>'
         inputs.append(f'<div><label for="{key}">{label}</label>{control}</div>')
     button = 'Validar' if slug.startswith('validar-') else 'Calcular'
-    return (f'<form class="panel" data-extra="{slug}" autocomplete="off"><fieldset disabled>'
+    return (f'<form class="panel" data-extra="{slug}" data-clarity-mask="True" autocomplete="off"><fieldset disabled>'
             f'<div class="fields">{"".join(inputs)}</div><button class="primary" type="submit">{button}</button>'
             '</fieldset><noscript><p>Activá JavaScript para usar esta herramienta.</p></noscript><div class="status" role="status" aria-live="polite"></div></form>')
 
